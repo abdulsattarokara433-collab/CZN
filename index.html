@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BSS | Admin Fee System</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --primary: #020617;
+            --accent: #fbbf24; 
+            --success: #16a34a;
+            --danger: #dc2626;
+            --bg: #f1f5f9;
+            --wa: #25d366;
+            --edit: #2563eb;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg); display: flex; height: 100vh; overflow: hidden; position: relative; }
+
+        .sidebar {
+            width: 300px; background: var(--primary); color: white;
+            padding: 2rem 1.2rem; display: flex; flex-direction: column;
+            position: relative; border-right: 3px solid var(--accent); 
+            overflow: hidden; z-index: 1; flex-shrink: 0;
+        }
+
+        #particleCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.6; }
+        
+        .logo-wrapper {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .school-logo-img {
+            width: 85px; height: 85px; object-fit: cover; 
+            border: 3px solid white;
+            background: white; border-radius: 50%; 
+            position: relative; z-index: 2;
+        }
+
+        .logo-wrapper::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            animation: pulseRing 2s linear infinite;
+        }
+
+        .logo-wrapper::after {
+            content: '';
+            position: absolute;
+            width: 92px;
+            height: 92px;
+            border: 3px solid transparent;
+            border-top-color: var(--accent);
+            border-bottom-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 3s linear infinite;
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 0.4; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        .sidebar-select { width: 100%; padding: 10px; background: #0f172a; color: white; border: 1px solid rgba(251,191,36,0.3); border-radius: 8px; outline: none; margin-bottom: 12px; font-weight: 600; font-size: 0.8rem; }
+        .main-panel { flex: 1; padding: 2rem; overflow-y: auto; position: relative; z-index: 1; }
+        .card { background: white; padding: 1.5rem; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 2rem; border: 1px solid #e2e8f0; }
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .total-records-btn { background: #1e293b; color: white; padding: 10px 18px; border-radius: 12px; border-bottom: 3px solid var(--accent); font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; gap: 10px; }
+        .input-style { width: 100%; padding: 12px; border: 2px solid #f1f5f9; border-radius: 10px; font-weight: 600; outline: none; background: white; }
+        .input-style:focus { border-color: var(--accent); }
+        
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+        .btn-save { background: #1e40af; color: white; border: none; padding: 15px; border-radius: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+        .btn-save:active { transform: scale(0.95); }
+        .btn-wa { background: var(--wa); color: white; border: none; padding: 15px; border-radius: 12px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+
+        .history-item { 
+            background: white; border: 1px solid #e2e8f0; border-radius: 12px; 
+            padding: 12px 15px; margin-bottom: 10px; display: grid; 
+            grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 8px; align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .label-sm { font-size: 0.55rem; color: #94a3b8; font-weight: 800; text-transform: uppercase; }
+        .val-md { font-size: 0.8rem; font-weight: 700; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .status-btn { border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: 800; font-size: 0.65rem; }
+        .paid { background: #dcfce7; color: var(--success); }
+        .unpaid { background: #fee2e2; color: var(--danger); }
+        
+        .action-icons { display: flex; gap: 15px; justify-content: flex-end; align-items: center; }
+        
+        .electric-btn {
+            position: relative;
+            width: 40px; height: 40px;
+            background: #fff;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            z-index: 1;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: 0.3s;
+        }
+        
+        .electric-btn::before {
+            content: '';
+            position: absolute;
+            width: 200%; height: 200%;
+            background: conic-gradient(#fbbf24, #dc2626, #fbbf24);
+            animation: electricSpin 1.5s linear infinite;
+            z-index: -2;
+            filter: blur(5px);
+        }
+        
+        .electric-btn::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            background: #fff;
+            border-radius: 8px;
+            z-index: -1;
+        }
+        
+        .electric-btn:hover {
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.7), 0 0 25px rgba(220, 38, 38, 0.5);
+            transform: scale(1.05);
+        }
+        
+        .btn-edit-glow { color: #2563eb; }
+        .btn-edit-glow i { color: #2563eb; }
+
+        .btn-delete-glow { color: #dc2626; }
+        .btn-delete-glow i { color: #dc2626; }
+
+        @keyframes electricSpin {
+            100% { transform: rotate(360deg); }
+        }
+
+        .icon-btn { display: none; }
+
+        .user-logo-box { margin-top: auto; padding: 10px 0; text-align: center; }
+        .ar-flow-container { position: relative; padding: 8px 15px; background: rgba(255,255,255,0.07); border-radius: 10px; overflow: hidden; display: inline-block; }
+        .ar-flow-container::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: conic-gradient(transparent, transparent, var(--accent), var(--accent)); animation: rotateBox 3s linear infinite; }
+        .ar-flow-container::after { content: ''; position: absolute; inset: 3px; background: var(--primary); border-radius: 7px; z-index: 1; }
+        .ar-logo-text { position: relative; z-index: 2; font-size: 1rem; font-weight: 900; color: var(--accent); text-transform: uppercase; }
+        @keyframes rotateBox { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar" id="sidebarArea">
+        <canvas id="particleCanvas"></canvas>
+        <div class="sidebar-header">
+            <div class="logo-wrapper">
+                <img src="123.jpg" class="school-logo-img" onerror="this.src='https://via.placeholder.com/85'">
+            </div>
+            <div style="text-align: center;">
+                <h2 style="color:white; font-size:1.1rem; font-weight:900;">BUSHRA SCHOOL SYSTEM</h2>
+                <p style="color:var(--accent); font-size:0.7rem; font-weight:800;">Main Branch</p>
+            </div>
+        </div>
+
+        <div class="filters-group" style="margin-top: 20px;">
+            <select id="yF" class="sidebar-select" onchange="applyFilters()">
+                <option value="All">All Years</option>
+                <script>for(let i=2024; i<=2035; i++) document.write(`<option value="${i}">${i}</option>`);</script>
+            </select>
+            <select id="mF" class="sidebar-select" onchange="applyFilters()">
+                <option value="All">All Months</option>
+                <option value="Jan">Jan</option><option value="Feb">Feb</option><option value="Mar">Mar</option>
+                <option value="Apr">Apr</option><option value="May">May</option><option value="Jun">Jun</option>
+                <option value="Jul">Jul</option><option value="Aug">Aug</option><option value="Sep">Sep</option>
+                <option value="Oct">Oct</option><option value="Nov">Nov</option><option value="Dec">Dec</option>
+            </select>
+            <select id="dF" class="sidebar-select" onchange="applyFilters()">
+                <option value="All">All Days</option>
+                <script>for(let i=1; i<=31; i++) document.write(`<option value="${i}">${i}</option>`)</script>
+            </select>
+        </div>
+
+        <div class="user-logo-box">
+            <div class="ar-flow-container"><div class="ar-logo-text">AR-Flow</div></div>
+        </div>
+    </aside>
+
+    <main class="main-panel">
+        <div class="header-row">
+            <div><h2 style="font-weight:900; font-size:1.6rem; color:var(--primary);">BSS Fee System</h2><p id="liveClock" style="color:#94a3b8; font-size:0.8rem; font-weight:700;"></p></div>
+            <div style="display:flex; gap:12px; align-items:center;">
+                <div class="total-records-btn"><i data-lucide="users-2"></i> <span id="totalEntries">0</span></div>
+                <input type="text" id="aiSearch" oninput="applyFilters()" placeholder="Search..." class="input-style">
+            </div>
+        </div>
+
+        <div class="card">
+            <input type="hidden" id="editId" value="">
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap:1rem; margin-bottom: 1rem;">
+                <input type="text" id="sName" class="input-style" placeholder="Student Full Name">
+                <input type="text" id="sRoll" class="input-style" placeholder="Roll No">
+                <select id="sClass" class="input-style">
+                    <option value="Nursery">Nursery</option>
+                    <script>for(let i=1; i<=12; i++) document.write(`<option value="${i} Class">${i} Class</option>`)</script>
+                </select>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.2rem;">
+                <input type="number" id="f1" class="input-style" placeholder="Fee">
+                <input type="number" id="f2" class="input-style" placeholder="Fund">
+                <input type="number" id="f3" class="input-style" placeholder="Uniform">
+                <input type="number" id="f4" class="input-style" placeholder="Paper">
+            </div>
+            <div class="btn-group">
+                <button type="button" id="mainSaveBtn" class="btn-save" onclick="saveRecord()">
+                    <i data-lucide="save"></i> SAVE DATA
+                </button>
+                <a href="https://wa.me/923070144625" target="_blank" class="btn-wa">
+                    <i data-lucide="message-circle"></i> WHATSAPP
+                </a>
+            </div>
+        </div>
+
+        <h3 style="font-weight:800; margin-bottom:1rem; color:var(--primary);">Payment History</h3>
+        <div id="historyLayer"></div>
+    </main>
+
+    <script>
+        const storeKey = "PKS_Admin_Storage_v4"; 
+        let records = [];
+
+        function initApp() {
+            const saved = localStorage.getItem(storeKey);
+            if(saved) {
+                try {
+                    records = JSON.parse(saved);
+                } catch(e) {
+                    records = [];
+                    localStorage.setItem(storeKey, JSON.stringify([]));
+                }
+            }
+            lucide.createIcons();
+            setInterval(() => { 
+                const clock = document.getElementById('liveClock');
+                if(clock) clock.innerText = new Date().toLocaleString(); 
+            }, 1000);
+            renderAll();
+        }
+
+        function saveRecord() {
+            const editId = document.getElementById('editId').value;
+            const name = document.getElementById('sName').value;
+            const roll = document.getElementById('sRoll').value;
+            const sClass = document.getElementById('sClass').value;
+            const f1 = document.getElementById('f1').value || 0;
+            const f2 = document.getElementById('f2').value || 0;
+            const f3 = document.getElementById('f3').value || 0;
+            const f4 = document.getElementById('f4').value || 0;
+
+            if(!name) return alert("Naam likhna lazmi hai!");
+            
+            const total = Number(f1) + Number(f2) + Number(f3) + Number(f4);
+            const now = new Date();
+
+            if(editId) {
+                const idx = records.findIndex(r => r.id == editId);
+                if(idx > -1) {
+                    records[idx] = {...records[idx], name, roll, sClass, f1, f2, f3, f4, total};
+                }
+                document.getElementById('editId').value = "";
+                document.getElementById('mainSaveBtn').innerHTML = '<i data-lucide="save"></i> SAVE DATA';
+            } else {
+                records.push({
+                    id: Date.now(), name, roll, sClass, f1, f2, f3, f4, total,
+                    day: now.getDate().toString(),
+                    month: now.toLocaleString('default',{month:'short'}),
+                    year: now.getFullYear().toString(),
+                    status: 'Paid'
+                });
+            }
+
+            syncAndRefresh();
+            clearInputs();
+        }
+
+        function syncAndRefresh() {
+            localStorage.setItem(storeKey, JSON.stringify(records)); 
+            renderAll();
+        }
+
+        function deleteRec(id) {
+            if(confirm("Are you sure you want to delete this record?")) {
+                const index = records.findIndex(item => item.id === id);
+                if (index !== -1) {
+                    records.splice(index, 1);
+                    syncAndRefresh();
+                }
+            }
+        }
+
+        function renderAll() {
+            const layer = document.getElementById('historyLayer');
+            if(!layer) return;
+            layer.innerHTML = "";
+            const displayList = [...records].reverse();
+
+            if(displayList.length === 0) {
+                layer.innerHTML = "<p style='text-align:center; color:#94a3b8; font-weight:600; padding:20px;'>Abhi tak koi record maujood nahi hai.</p>";
+            }
+
+            displayList.forEach((rec) => {
+                const div = document.createElement('div');
+                div.className = "history-item";
+                div.setAttribute('data-day', rec.day);
+                div.setAttribute('data-month', rec.month);
+                div.setAttribute('data-year', rec.year);
+                div.setAttribute('data-name', rec.name.toLowerCase());
+                
+                div.innerHTML = `
+                    <div><div class="label-sm">Student</div><div class="val-md">${rec.name}</div></div>
+                    <div><div class="label-sm">Total</div><div class="val-md" style="color:#1e40af">Rs. ${rec.total}</div></div>
+                    <div><button class="status-btn ${rec.status.toLowerCase()}" onclick="toggleStatus(${rec.id})">${rec.status}</button></div>
+                    <div class="action-icons">
+                        <div class="electric-btn btn-edit-glow" onclick="editRec(${rec.id})">
+                            <i data-lucide="pencil" style="width:16px;"></i>
+                        </div>
+                        <div class="electric-btn btn-delete-glow" onclick="deleteRec(${rec.id})">
+                            <i data-lucide="trash-2" style="width:16px;"></i>
+                        </div>
+                    </div>
+                `;
+                layer.appendChild(div);
+            });
+            lucide.createIcons();
+            applyFilters();
+        }
+
+        function toggleStatus(id) {
+            const idx = records.findIndex(r => r.id === id);
+            if(idx > -1) {
+                records[idx].status = records[idx].status === 'Paid' ? 'Unpaid' : 'Paid';
+                syncAndRefresh();
+            }
+        }
+
+        function editRec(id) {
+            const rec = records.find(r => r.id === id);
+            if(!rec) return;
+            document.getElementById('editId').value = rec.id;
+            document.getElementById('sName').value = rec.name;
+            document.getElementById('sRoll').value = rec.roll;
+            document.getElementById('sClass').value = rec.sClass;
+            document.getElementById('f1').value = rec.f1;
+            document.getElementById('f2').value = rec.f2;
+            document.getElementById('f3').value = rec.f3;
+            document.getElementById('f4').value = rec.f4;
+            document.getElementById('mainSaveBtn').innerHTML = '<i data-lucide="check-circle"></i> UPDATE DATA';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function clearInputs() {
+            ['sName','sRoll','f1','f2','f3','f4','editId'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.value = "";
+            });
+            document.getElementById('sClass').value = "Nursery";
+        }
+
+        function applyFilters() {
+            const s = document.getElementById('aiSearch').value.toLowerCase();
+            const y = document.getElementById('yF').value;
+            const m = document.getElementById('mF').value;
+            const d = document.getElementById('dF').value;
+            const items = document.querySelectorAll('.history-item');
+            let count = 0;
+            
+            items.forEach(item => {
+                const nMatch = item.getAttribute('data-name').includes(s);
+                const yMatch = (y === "All" || item.getAttribute('data-year') === y);
+                const mMatch = (m === "All" || item.getAttribute('data-month') === m);
+                const dMatch = (d === "All" || item.getAttribute('data-day') === d);
+                
+                if(nMatch && yMatch && mMatch && dMatch) { 
+                    item.style.display = "grid"; 
+                    count++; 
+                } else {
+                    item.style.display = "none";
+                }
+            });
+            const totalEl = document.getElementById('totalEntries');
+            if(totalEl) totalEl.innerText = count;
+        }
+
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        const sidebar = document.getElementById('sidebarArea');
+        let ps = [];
+        
+        class P { 
+            constructor(){ this.init(); } 
+            init(){ 
+                this.x = Math.random() * sidebar.offsetWidth; 
+                this.y = Math.random() * sidebar.offsetHeight; 
+                this.vx = (Math.random() - 0.5) * 0.8; 
+                this.vy = (Math.random() - 0.5) * 0.8; 
+                this.r = 2;
+            } 
+            up(){ 
+                this.x += this.vx; this.y += this.vy; 
+                if(this.x < 0 || this.x > sidebar.offsetWidth) this.vx *= -1; 
+                if(this.y < 0 || this.y > sidebar.offsetHeight) this.vy *= -1; 
+            }
+            draw() {
+                ctx.fillStyle = "#fbbf24";
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() { 
+            if(!sidebar) return;
+            canvas.width = sidebar.offsetWidth; canvas.height = sidebar.offsetHeight; 
+            ps = []; for(let i=0; i<40; i++) ps.push(new P()); 
+        }
+
+        function anim(){ 
+            ctx.clearRect(0,0,canvas.width,canvas.height); 
+            for(let i=0; i<ps.length; i++) {
+                ps[i].up();
+                ps[i].draw();
+                for(let j=i+1; j<ps.length; j++) {
+                    const dx = ps[i].x - ps[j].x;
+                    const dy = ps[i].y - ps[j].y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if(dist < 70) {
+                        ctx.strokeStyle = `rgba(251, 191, 36, ${1 - dist/70})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.beginPath();
+                        ctx.moveTo(ps[i].x, ps[i].y);
+                        ctx.lineTo(ps[j].x, ps[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(anim); 
+        }
+
+        window.addEventListener('load', () => { initParticles(); anim(); initApp(); });
+        window.addEventListener('resize', initParticles);
+    </script>
+</body>
+</html>
